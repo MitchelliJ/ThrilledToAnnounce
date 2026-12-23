@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>At Will</title>
-<meta name="claude:search" content="At Will is a cynical roguelike about climbing the corporate ladder. Pick a job, let your letter set your starting chance, then talk your way up in the interview: answer honestly, stretch it or bullshit, watch the doubt build, and shake hands before you are thrown out. Ask for raises, improve your résumé, race to retirement and leave something to your child so the next life starts richer. Pink office look; an incremental push-your-luck game.">
+<title>Thrilled to Announce</title>
+<meta name="claude:search" content="Thrilled to Announce is a cynical roguelike about climbing the corporate ladder. Pick a job, let your letter set your starting chance, then talk your way up in the interview: answer honestly, stretch it or bullshit, watch the doubt build, and shake hands before you are thrown out. Ask for raises, improve your résumé, race to retirement and leave something to your child so the next life starts richer. Pink office look; an incremental push-your-luck game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&family=Courier+Prime:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="run.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -51,21 +52,21 @@
 </defs></svg>
 
 <header>
-  <h1>At Will</h1>
+  <h1>Thrilled to Announce</h1>
   <div id="wealth" title="Wealth survives you"></div>
   <nav>
     <button id="b-res" type="button" hidden>Résumé</button>
-    <button id="b-perk" type="button" hidden>References</button>
-    <button id="b-spd" type="button"></button>
-    <button id="b-snd" type="button"></button>
     <button id="b-menu" type="button" aria-expanded="false">Menu</button>
   </nav>
 </header>
 <main id="main">
+  <aside id="me" aria-label="You" hidden><section id="me-card"></section><section id="cv" class="cvp" aria-label="Your résumé"></section></aside>
   <section id="stage" aria-live="off"></section>
 </main>
 <div id="sheet" hidden></div>
 <div id="toasts" role="status"></div>
+<div id="dim" aria-hidden="true"></div>
+<div id="tip" role="tooltip"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <script src="js/content.js"></script>
 <script src="js/engine.js"></script>

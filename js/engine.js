@@ -16,7 +16,7 @@ E.condOdds = (m, cls = E.lv(m, 'family')) => { const o = {}; let t = 0; for (con
 E.newRun = (m, eco, seed, cond) => {
   const l = k => E.lv(m, k), first = !!(m.unl && !m.runs);
   const r = { rng: seed == null ? (Math.random() * 4294967296) | 0 : seed | 0, eco, age: E.START, wk: 0, end: 65 + 3 * l('years'), job: -1, hires: 0, injob: 0, pay: 1, cash: 5 * l('trust'), res: [], uid: 0, refs: ['mum', 'mate', 'land'], cls: l('family'), calm: l('calm'), waive: l('waive'), taste: l('taste'), estate: l('estate'), unl: m.unl ? Object.assign({}, m.unl) : null, first, phase: 'birth',
-    board: null, I: null, sent: 0, thrown: 0, nos: 0, lies: 0, earned: 0, best: 0, ps: [], ys: 0, cuts: 0, practice: 0 };
+    board: null, I: null, sent: 0, thrown: 0, nos: 0, lies: 0, earned: 0, best: 0, ps: [], ys: 0, cuts: 0, practice: 0, past: [] };
   C.START.forEach(k => E.add(r, k)); if (l('school') > 0) E.add(r, 'tie'); if (l('school') > 1) E.add(r, 'degree'); if (l('school') > 2) E.add(r, 'shake'); if (l('spoon')) E.add(r, 'nepo'); if (l('god') > 0) r.refs.unshift('uncle'); if (l('god') > 1) r.refs.unshift('dad');
   if (first) cond = null; if (cond === undefined) { const o = E.condOdds(m); let q = E.next(r); for (const k in o) { cond = k; r.condP = o[k]; q -= o[k]; if (q < 0) break; } }
   if (cond) { const c = C.COND[cond]; r.cond = cond; r.age += c.age || 0; r.cash += c.cash || 0; (c.add || []).forEach(k => E.add(r, k)); for (let i = 0; i < (c.bags || 0); i++) E.addBag(r); if (c.ref) r.refs.push(c.ref); } return r;
@@ -91,6 +91,8 @@ E.answer = (r, i) => {
   const ok = res === 'y' || res === 'g'; if (ok && c.s === 'h' && E.sum(r, 'hvibe')) I.vibe++; I.vibe = clamp(I.vibe, 0, 5); if (c.s === 'b') { r.lies++; I.lied++; if (ok) I.bs++; }
   I.last = { res, s: c.s, id: E.card(r, c.u).id, from: p0, to: I.p, at, v0, saved }; I.log.push(res); r.best = Math.max(r.best, I.p); if (res === 'r') { r.thrown++; close(r, 'thrown'); } else if (I.q >= E.MAXQ) I.cards = null; /* time is up: all that is left is to leave */ else { ask(r); if (r.sent > 2 && !I.mid && I.q > 0 && E.maybe(r, 'mid')) I.mid = 1; } return I.last;
 };
+// Every job you have had, for the résumé. h = which hire it was, so lines can be listed under the job they came from.
+const log = (r, name) => { const p = r.past = r.past || [], l = p[p.length - 1]; if (l) l.to = r.age; if (r.job >= 0) p.push({ lv: r.job, name, from: r.age, h: r.hires }); };
 const close = (r, o) => { const I = r.I; r.board[I.i].done = o === 'thrown' ? 2 : 1; r.wk += 2; const left = r.board.filter(x => !x.done); if (o !== 'yes' && left.length && !r.filled) { r.filled = 1; pick(r, left).done = 3; } /* someone else got one of the others meanwhile */ r.last = { o, p: I.p, name: I.name, lv: I.lv, co: I.co, q: I.q, lied: I.lied, fit: I.fit }; r.phase = 'result'; };
 
 // ---------- One reference, then they decide ----------
@@ -99,7 +101,7 @@ const decideNext = r => E.open(r, 'refs') && r.I.p < 100 && r.I.p > 0 ? 'refs' :
 E.refP = (r, k) => Math.min(99, C.REF[k].p );
 E.call = (r, k) => { if (r.phase !== 'refs') return null; let ok = null; if (k) { const f = C.REF[k]; ok = hit(r, E.refP(r, k)); r.I.p = Math.max(1, r.I.p * (1 + (ok ? f.up : -f.down) / 100)); } r.phase = 'verdict'; return ok; };
 E.verdict = r => { if (r.phase !== 'verdict') return null; const p = clamp(r.I.p, 0, 100), roll = E.next(r) * 100, ok = roll < p; r.ps.push(p / 100); close(r, ok ? 'yes' : 'no'); r.last.roll = roll; if (ok) { r.ys++; r.practice = 0; r.last.skip = r.last.p >= E.SKIP && (r.job >= 11 || r.last.lv < 11) ? 1 : 0; r.last.mult = clamp(1 + (r.last.p / 100 - 1) * (E.sum(r, 'over') ? 2 : 1), 1, 4); } else { r.nos++; r.practice = Math.min(10, r.practice + 2); } return r.last; };
-E.proceed = r => { const l = r.last; if (l.o !== 'yes') { r.I = null; r.phase = 'board'; E.maybe(r, 'fail'); return; } r.job = l.lv + l.skip; r.hires++; r.injob = 0; r.pay = C.CO[l.co].pay * C.FIT[l.fit].pay * l.mult; r.gone = C.CO[l.co].coin && hit(r, 30) ? 1 : 0; const D = r.res.findIndex(c => c.id === 'dad'); if (D >= 0) r.res.splice(D, 1); r.offer = E.choices(r, C.FIT[l.fit].up); r.phase = 'learn'; };
+E.proceed = r => { const l = r.last; if (l.o !== 'yes') { r.I = null; r.phase = 'board'; E.maybe(r, 'fail'); return; } r.job = l.lv + l.skip; r.hires++; r.injob = 0; r.pay = C.CO[l.co].pay * C.FIT[l.fit].pay * l.mult; r.gone = C.CO[l.co].coin && hit(r, 30) ? 1 : 0; const D = r.res.findIndex(c => c.id === 'dad'); if (D >= 0) r.res.splice(D, 1); r.offer = E.choices(r, C.FIT[l.fit].up); log(r, l.name); r.post = E.like(r); r.phase = 'learn'; };
 
 // ---------- What you take away from a job: choose one ----------
 const rw = j => j < 2 ? [70, 28, 2, 0] : j < 5 ? [42, 46, 11, 1] : j < 8 ? [18, 50, 28, 4] : [8, 38, 42, 12];
@@ -107,14 +109,20 @@ E.rar = (r, w) => { let q = E.next(r) * 100; for (let i = 0; i < 4; i++) { q -= 
 E.rollLine = (r, not = [], up = 0) => { for (let g = 0; g < 80; g++) { const q = Math.min(3, Math.max(up, E.rar(r, rw(r.job)))), p = Object.keys(C.LINE).filter(k => C.LINE[k].r === q && !not.includes(k) && !r.res.some(c => c.id === k)); if (p.length) return pick(r, p); if (g > 50) up = 0; } const p = Object.keys(C.LINE).filter(k => C.LINE[k].r != null && !not.includes(k)); return pick(r, p); };
 E.choices = (r, up = 0) => { const o = []; for (let i = 0; i < 3 + r.taste; i++) o.push(E.rollLine(r, o, i === 0 ? up : 0)); return o; }; // a job that was out of your league always has one rare thing to teach
 E.stay = r => Math.max(1, E.STAY + E.sum(r, 'stay'));
-E.learn = (r, i) => { if (r.phase !== 'learn' || !r.offer[i]) return null; E.add(r, r.offer[i]); r.offer = null; let y = r.quick ? 1 : E.stay(r); if (r.gone) y = 1; r.quick = 0; const $ = earn(r, y); if (r.gone) { r.pay = Math.min(r.pay, .5); } const g = r.gone; r.gone = 0; E.go(r); return { y, $, g }; };
-E.takeWaived = r => { r.job++; r.hires++; r.waived = (r.waived || 0) + 1; r.pay = 1; r.injob = 0; r.quick = 1; r.offer = E.choices(r); r.phase = 'learn'; };
+// First you do the job, for years. Then you see what you picked up.
+E.work = r => { if (r.phase !== 'learn' || r.worked) return null; const y = r.quick || r.gone ? 1 : E.stay(r), g = r.gone, $ = earn(r, y); if (g) r.pay = Math.min(r.pay, .5); r.quick = r.gone = 0; r.worked = { y, $, g }; return r.worked; };
+E.learn = (r, i) => { if (r.phase !== 'learn' || !r.offer[i]) return null; const w = r.worked || E.work(r); E.add(r, r.offer[i]); r.offer = null; r.worked = null; E.go(r); return w; };
+E.takeWaived = r => { r.job++; r.hires++; r.waived = (r.waived || 0) + 1; r.pay = 1; r.injob = 0; r.quick = 1; r.offer = E.choices(r); log(r, 'A friend of the family'); r.post = E.like(r); r.phase = 'learn'; };
+
+// ---------- Posting about it. The one thing in the game with hidden odds: nobody knows how the algorithm works ----------
+E.like = r => { const viral = E.next(r) < C.VIRAL, x = E.next(r); return { viral, n: viral ? Math.round(8000 * Math.pow(150, x)) : 3 + Math.floor(x * x * 40), t: Math.floor(E.next(r) * C.POSTS.length) }; };
+E.posted = (r, yes) => { const p = r.post, l = (r.past || [])[(r.past || []).length - 1]; if (!p) return null; if (yes && p.viral && l) l.likes = p.n; r.post = null; return p; };
 
 // ---------- Asking for a raise: keep pushing, or take what you have ----------
 E.canRaise = r => r.phase === 'board' && E.open(r, 'raise') && r.job >= 0 && r.injob >= 2 && !r.asked;
 E.raiseP = (r, s) => clamp(C.RAISE[s].p + Math.min(15, 4 * (r.injob - 2)) + E.sum(r, 'raise'), 5, 97);
 E.raise = r => { if (!E.canRaise(r)) return false; r.asked = 1; r.ask = { s: 0, up: 0, last: null }; r.phase = 'raise'; return true; };
-E.push = r => { const a = r.ask; if (r.phase !== 'raise' || a.over || a.s >= C.RAISE.length) return null; const S = C.RAISE[a.s], ok = hit(r, E.raiseP(r, a.s)); if (ok) { a.up = S.up; a.s++; a.last = 'yes'; } else { a.over = 1; a.up = 0; a.last = S.fire && hit(r, S.fire) ? 'fired' : 'no'; if (a.last === 'fired') { r.job = Math.max(-1, r.job - 1); r.pay = 1; r.injob = 0; } } return a.last; };
+E.push = r => { const a = r.ask; if (r.phase !== 'raise' || a.over || a.s >= C.RAISE.length) return null; const S = C.RAISE[a.s], ok = hit(r, E.raiseP(r, a.s)); if (ok) { a.up = S.up; a.s++; a.last = 'yes'; } else { a.over = 1; a.up = 0; a.last = S.fire && hit(r, S.fire) ? 'fired' : 'no'; if (a.last === 'fired') { r.job = Math.max(-1, r.job - 1); r.pay = 1; r.injob = 0; log(r, ((r.past || []).slice(-1)[0] || {}).name || ''); } } return a.last; };
 E.settle = r => { const a = r.ask; if (r.phase !== 'raise') return null; if (a.up) r.pay *= 1 + a.up / 100; r.ask = null; r.phase = 'board'; if (a.last === 'fired') E.newBoard(r); return a.up; };
 
 // ---------- Spending money ----------

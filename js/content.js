@@ -57,10 +57,10 @@ C.STYLE = { h: { t: 'Honest', y: 10, g: 54, n: 26, o: 9, r: 1, gain: 4, lose: 4 
 C.LETTER = { y: 14, g: 48, n: 38, o: 0, r: 0, gain: 4, lose: 3 };
 // ---------- How well you fit: things you have out of the three they want ----------
 C.FIT = [
-  { n: 'Out of your league', y: .5, n_: 1.6, r: 2, pay: 1.6, up: 2, d: 'Half the yellow, twice the red. Pays 60% more, and you learn something rare.' },
-  { n: 'Hard to impress', y: .75, n_: 1.3, r: 1.5, pay: 1.25, up: 1, d: 'Less yellow, half as much red again. Pays 25% more.' },
-  { n: 'Reasonable', y: 1, n_: 1, r: 1, pay: 1, up: 0, d: 'The usual colours, the usual pay.' },
-  { n: 'Easy to impress', y: 1.6, n_: .7, r: .5, pay: .9, up: 0, d: 'Much more yellow, half the red. Pays 10% less.' },
+  { n: 'Out of your league', y: .5, n_: 1.6, r: 2, pay: 1.6, up: 2, d: 'Half the chance of a brilliant answer, twice the chance of being thrown out. But it pays 60% more, and you learn something rare.' },
+  { n: 'Underqualified', y: .75, n_: 1.3, r: 1.5, pay: 1.25, up: 1, d: 'Fewer brilliant answers and more risk of being thrown out. Pays 25% more, and you learn something uncommon or better.' },
+  { n: 'Qualified', y: 1, n_: 1, r: 1, pay: 1, up: 0, d: 'The usual odds, the usual pay.' },
+  { n: 'Overqualified', y: 1.6, n_: .7, r: .5, pay: .9, up: 0, d: 'More brilliant answers, half the risk of being thrown out. But they pay you 10% less.' },
 ];
 C.WANTS = [1, 1, 2, 3, 3, 4, 5, 6, 7, 8, 10, 12]; // how much of each thing a job wants
 // ---------- The vibe, 0 to 5: every step is more yellow and less orange and red ----------
@@ -97,6 +97,63 @@ C.CO = {
   coin:  { n: ['MoonLedger', 'TrustMeCoin', 'Bagholdr'], k: 'Crypto firm', pay: 1.3, coin: 1, start: 15, d: 'Hires almost anyone: +15% to start with. 30% chance it is gone within the year.' },
   cons:  { n: ['Deckard Slide & Co', 'McBland', 'Bain-Adjacent'], k: 'Consultancy', pay: 1.4, d: 'Appreciates a stretch: it adds 4% more here.', f: (w, c) => { if (c.s === 's') w.gain += 4; } },
 };
+
+C.MET = ['You meet none of the qualifications.', 'You meet one of the three qualifications.', 'You meet two of the three qualifications.', 'You meet all the qualifications.'];
+// What a company says about itself in the advert. One line each: it has to fit
+C.ABOUT = {
+  'Dobbs & Son': 'We are mostly the son.', 'Pruitt Brothers': 'The brothers no longer speak.', 'Harkness Ltd': 'We make forms for other forms.', 'Meridian Desk': 'We have desks. Several.',
+  Blorply: 'Like a bank, but for soup.', Hummn: 'We removed a letter. And lunch.', Zestify: 'We put the fun in funding.', Snackr: 'The office is a beanbag.',
+  'Hearts & Minutes': 'We care, in shifts.', 'The Caring Fund': 'We raise awareness of raising.', 'Hope Logistics': 'We deliver hope. Allow ten days.',
+  'Bureau of Forms': 'Please take a number.', 'Dept. of Departments': 'We decide who decides.', 'Ministry of Lanyards': 'Wear yours at all times.',
+  'Grift & Sterling': 'Your money, our lifestyle.', 'Pillar Capital': 'We are very sorry about 2008.', 'Mammon Partners': 'We value people. At $40 each.',
+  'Old Man Harkness': 'He is still here. Say hello.', 'Uncle Pim’s Pumps': 'Family-run. You will meet them.', 'Vander Family Doors': 'We have been closing since 1931.',
+  'Loud Ideas': 'WE THINK QUIETLY.', 'Studio Studio': 'A studio for studios.', 'The Kerning Room': 'We noticed your spacing.',
+  MoonLedger: 'It is going up. Do not check.', TrustMeCoin: 'It is in the name.', Bagholdr: 'We are all in this together.',
+  'Deckard Slide & Co': 'We repeat what clients tell us.', McBland: 'We have a framework for that.', 'Bain-Adjacent': 'You were thinking of the others.',
+};
+// What you would be doing all day, per rung
+C.DUTY = [
+  ['Make coffee. Gain exposure.', 'Learn a lot. Mostly the printer.', 'Be paid in experience.'], ['Be called by the last one’s name.', 'Sit where Karen sat.', 'Do not unpack.'], ['Take notes about the notes.', 'Associate, but smaller.', 'Say “great question.”'], ['Associate, five days a week.', 'Reply all.', 'Update the update.'],
+  ['Same work, but with a sigh.', 'Forward emails, with authority.', 'Remember how it used to be.'], ['Lead four people. Two exist.', 'Ask people how it is going.', 'Own the birthday card.'], ['Pass things down, sometimes up.', 'Have a door. Keep it open.', 'Be in the middle of it.'], ['Direct. Nobody asks what.', 'Take things offline.', 'Ask for it on one slide.'],
+  ['Be one of nineteen like you.', 'Fly somewhere to say hello.', 'Preside, vicely.'], ['Nod last.', 'Have someone who has someone.', 'Be copied in.'], ['Know everything. Say little.', 'Guard a calendar with your life.', 'Say “let me check.”'], ['Take the blame, in theory.', 'Be on the cover of our magazine.', 'Have a vision by Thursday.'],
+];
+C.DUTYX = ['Have a longer chair.', 'Attend your own portrait.', 'Found things, from an armchair.', 'Advise. Do not ask on what.', 'Be cheered at by strangers.', 'Say “fourth floor.”', 'Blink for yes.', 'Go up, on average.'];
+
+// ---------- Humblr: thrilled to announce. {job}, {co} and {n} are filled in ----------
+C.VIRAL = 1 / 6; // never shown to the player
+C.POSTS = [
+  ['Six years ago I was told no. Today that same person asked me to move my bike.', 'Nobody talks about this.'],
+  ['I did not have connections. I did not have a plan. I had a laptop, and a mother who would not stop calling.', 'Read that again.'],
+  ['The interviewer asked me one question. I answered it. That was the interview.', 'Agree?'],
+  ['I turned down the chair they offered me. I said: I will stand.', 'I got the job. My legs hurt.'],
+  ['My daughter asked me what a {job} does. I do not have a daughter.', 'But the question stayed with me.'],
+  ['This morning I held a door open for a stranger. He was the CEO. Of a different company.', 'Always hold the door.'],
+  ['Success is 1% talent and 99% telling people about it.', 'So I am telling you.'],
+  ['I want to thank everyone who believed in me. You know who you are. I would also like to know.', 'My inbox is open.'],
+  ['I cried in the lift. The lift cried too. We are both in a better place now.', 'It is called growth.'],
+  ['People see the title. They do not see the 5 a.m. alarm I turned off.', 'Hustle is a mindset.'],
+  ['They said: “We will be in touch.” And then they were.', 'Let that sink in.'],
+  ['What losing at bowling taught me about {co}:', 'Nothing. But I got the job.'],
+  ['A homeless man once gave me career advice. He was my manager. It was a difficult year.', 'Be kind.'],
+  ['I am not special. I am just someone who wakes up, and is a {job}.', 'You could be too. There is one opening. It was this one.'],
+];
+C.TAGLINE = ['Dreamer', 'Doer', 'Human', 'Ex-intern', 'Coffee person', 'Storyteller', 'Father of none', 'Lifelong learner', 'Opinions are my mother’s', 'Open to work', 'Closed to work'];
+C.COMMENT = [['mum', 'So proud of my little treasure. Is this the one with the parking?'], ['mum', 'You look thin in the photo.'], ['mum', 'Call me when you see this. It is not urgent. It is a bit urgent.'], ['greg', 'Congrats! Took me two years less but everyone has their own journey'], ['greg', 'I remember when I had that job'], ['mate', 'you still owe me for the electricity'], ['land', 'Good news. We should talk about the rent.'], ['Kim Vance', 'Hiring someone who can say YES to growth? DM me “GROWTH”'], ['Pat Lindqvist', 'This.'], ['Jo Castellan', 'Congratulations on your work anniversary!'], ['Lee Abernathy', 'Interested. How much is it?'], ['Toni Marsh', 'Who is this']];
+C.VCOMMENT = [['Alex Pruitt', 'I am crying at the airport. Agree?'], ['Robin Achterberg', 'Hi FIRSTNAME, I loved your post about TOPIC.'], ['greg', 'I taught them this.'], ['Sam Okafor', 'I have printed this out and framed it.'], ['Dana Harmon', 'We are using this in onboarding.'], ['mum', 'The neighbours have seen it. I sent it to them.'], ['Chris Bloom', 'As a father of three, I also have a job.'], ['Kim Vance', 'I would like to turn this into a course.']];
+C.MEH = ['Reach limited: insufficient humility', 'The algorithm prefers Tuesdays', 'Your post was shown to your mother', 'Try crying next time', 'Too many verbs', 'You did not say “journey”', 'Boost this post for $400?', 'A bot liked this, then thought about it', 'Posted eleven minutes too early', 'The algorithm was at lunch', 'Not enough line breaks'];
+C.WOW = ['You are viral. Nobody knows why.', 'The algorithm has chosen you.', 'A man in Ohio has your face as his banner.', 'You are a thought leader now. Think.', 'It was the second comma.'];
+
+// What happens in a year at work. One line each
+C.YEARS = [
+  'You learn where the good stapler is.', 'You attend a meeting about meetings.', 'Someone says “let us circle back.” Nobody does.', 'You are given a plant. It is a test.', 'The coffee machine is replaced by an app.', 'You reply all. Once.',
+  'There is a reorganisation. You sit two metres to the left.', 'You go to a birthday. You do not know whose.', 'Your chair stops going up.', 'You say “per my last email” and mean it.', 'You finish a project. It is cancelled the next day.', 'The fire alarm goes off. People bring their laptops.',
+  'You are on mute for the best thing you ever said.', 'A consultant asks what you do. You ask him the same.', 'You take a holiday. It has Wi-Fi.', 'Greg gets a bigger monitor.', 'The company has new values. One of them is a typo.', 'You eat lunch at your desk. The desk eats some too.',
+  'You are asked for feedback. You give it. You are not asked again.', 'They rename your department. The door still says the old one.', 'You print something. It is your finest hour.', 'Someone leaves. There is cake. Someone joins. There is no cake.', 'You learn a colleague’s name. It has been years.', 'You update a password. Then you forget who you are.',
+  'There is a team-building day. The team is not built.', 'You are cc’d on something important, by accident.', 'The lift is out of order. So is Martin.', 'You start saying “bandwidth” at home.', 'You win a mug.', 'The mug is recalled.',
+  'You have an idea in the shower. It stays there.', 'Your screen saver is a beach. You have never been.', 'They install a ping-pong table. Nobody dares.', 'You nod in a meeting. You have agreed to something.', 'Your mother asks what it is you do. You draw it for her.', 'You find a grey hair, and give it a deadline.',
+  'You work through a power cut. Nobody can tell.', 'The intern asks you for advice. You both regret it.', 'You are Employee of the Month. It is February.', 'A spreadsheet has your name on it. You do not open it.', 'The office gets a slide. For the presentation, it turns out.', 'You bring your own milk now.',
+];
+C.GONE = 'The company turns out to be a website.';
 
 // ---------- References: one per application, just before they decide. p = % it goes well, up / down = % of your chance ----------
 C.REF = {
@@ -180,9 +237,9 @@ C.STORY = {
   father: { art: 'phone', t: 'They have heard of your father', l: ['Your interviews now start with a chance before you have opened your mouth.', 'You will tell everyone you got here on your own. You will half believe it.'], b: 'Believe it' },
 };
 C.HINTS = {
-  board: 'Every job wants three things, love. The more of them you have, the easier they are to impress. It says so on each one.',
+  board: 'Every job asks for three things, love. The colours match what is on your résumé. Point at one and I will not say another word.',
   letter: 'That is your letter. They react to every line. It decides where you start.',
-  colours: 'See the coloured bar? Green and yellow are good, orange is awkward, red and you are out. The needle stops somewhere on it, and it does not care about you.',
+  colours: 'See the coloured bar? Green and yellow are good, orange is awkward, red and you are out. The needle stops somewhere on it, and it does not care about you. Point at an answer to see what each colour does.',
   leave: 'You can shake hands and leave whenever you like the number. Every question is a bit tougher than the last, so there is more orange and red each time.',
   vibe: 'They are starting to like you! The better the vibe, the more yellow and the less red. If you are really vibing, they cannot throw you out.',
   bull: 'Bullshit adds the most and has the most red. I did not raise a liar, but I did raise a realist.',
@@ -226,7 +283,7 @@ C.WAIVED = ['Your mother called ahead.', 'The interviewer works for your uncle.'
 C.MERIT = ['your 5 a.m. routine', 'cold showers', 'a firm handshake', 'your podcast', 'grit', 'never once asking for help', 'journaling', 'reading the first third of many books'];
 C.ACH = {
   hired:  { n: 'Gainfully employed', d: 'Get a job.', w: 2 }, thrown: { n: 'It was your old profile', d: 'Get thrown out of an interview.', w: 2 }, liar: { n: 'Creative with dates', d: 'Get hired after 3 pieces of bullshit in one interview.', w: 6 }, saint: { n: 'Painfully honest', d: 'Get hired as a Team lead or higher without a single lie in that interview.', w: 10 },
-  sure:   { n: 'Overqualified', d: 'Reach 100%.', w: 4 }, skip: { n: 'Fast track', d: 'Reach 200% and be given the job above.', w: 10 }, one: { n: 'Was it something I said', d: 'Get hired after a single answer.', w: 6 }, long: { n: 'Talked past the goodbye', d: 'Use up all eight questions in one interview.', w: 6 }, bril: { n: 'They forgot the pen', d: 'Give two brilliant answers in a row.', w: 5 },
+  sure:   { n: 'It was never in doubt', d: 'Reach 100%.', w: 4 }, skip: { n: 'Fast track', d: 'Reach 200% and be given the job above.', w: 10 }, one: { n: 'Was it something I said', d: 'Get hired after a single answer.', w: 6 }, long: { n: 'Talked past the goodbye', d: 'Keep talking until they run out of time.', w: 6 }, bril: { n: 'They forgot the pen', d: 'Give two brilliant answers in a row.', w: 5 },
   odds:   { n: 'Statistically unwise', d: 'Get a job at 15% or less.', w: 8 }, robbed: { n: 'It was between you and one other person', d: 'Be turned down at 85% or more.', w: 8 }, great: { n: 'Hired on paper', d: 'Start an interview at 50% or more.', w: 8 }, vibing: { n: 'Same star sign', d: 'Really vibe with an interviewer.', w: 6 }, league: { n: 'Punching up', d: 'Get a job that was out of your league.', w: 12 },
   raise:  { n: 'Knows their worth', d: 'Get a 50% raise.', w: 5 }, raise2: { n: 'Knows everyone’s worth', d: 'Get a 200% raise.', w: 20 }, fired: { n: 'Did not know their worth', d: 'Ask for a raise and get demoted.', w: 6 }, rich: { n: 'Comfortable, they say', d: 'Earn $100 in one year.', w: 12 },
   lead:   { n: 'People person', d: 'Become a Team lead.', w: 6 }, dir: { n: 'Leans back in chair', d: 'Become a Director.', w: 12 }, ceo: { n: 'Self-made', d: 'Become Chief executive.', w: 40 }, young: { n: '40 under 40', d: 'Become Chief executive before you are 40.', w: 40 }, births: { n: 'Seen every ceiling', d: 'Be born under 10 different conditions.', w: 20 },
