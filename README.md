@@ -12,6 +12,7 @@ A cynical roguelike about the corporate ladder. Open `index.html` in a browser. 
 - **Salary talks** (from your third job on, and once per job with your own boss): your résumé lands on their desk, and lines do things to the lines next to them. Ask again, or shake hands before they walk out.
 - **Your résumé is your set of relics.** After every job you add one of three things. Each counts towards what jobs want and does something of its own.
 - **Every new job gets a post** on Humblr. Likes are random, and once in a while one goes viral. Nobody is told why: it is the only thing in the game with hidden odds (`C.VIRAL`).
+- **Halfway and at the end** you get to spend it: one big thing for your child (`C.THINGS`, from a racing bike to an NFL team; it works for one life), and a fund for the kids that stays in the family.
 - **Things happen** in between (`C.EVENTS`), and some are promises that come due at your next interview.
 - Six years per job, retirement at 65, and your child inherits.
 

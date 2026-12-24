@@ -15,18 +15,20 @@ E.unlock = (m, r) => { if (!m.unl) return []; const n = Object.keys(C.UNLOCK).fi
 E.condOdds = (m, cls = E.lv(m, 'family')) => { const o = {}; let t = 0; for (const k in C.COND) { const c = C.COND[k]; if (cls < (c.min || 0) || cls > (c.max == null ? 9 : c.max) || (c.need && !E.open(m, c.need))) continue; o[k] = c.w * Math.pow(c.g > 0 ? 1.3 : c.g < 0 ? .7 : 1, cls); t += o[k]; } for (const k in o) o[k] /= t; return o; };
 E.newRun = (m, eco, seed, cond) => {
   const l = k => E.lv(m, k), first = !!(m.unl && !m.runs);
-  const r = { rng: seed == null ? (Math.random() * 4294967296) | 0 : seed | 0, eco, age: E.START, wk: 0, end: 65 + 3 * l('years'), job: -1, hires: 0, injob: 0, pay: 1, cash: 5 * l('trust'), res: [], uid: 0, refs: ['mum', 'mate', 'land'], cls: l('family'), calm: l('calm'), waive: l('waive'), taste: l('taste'), estate: l('estate'), unl: m.unl ? Object.assign({}, m.unl) : null, first, phase: 'birth',
+  const r = { rng: seed == null ? (Math.random() * 4294967296) | 0 : seed | 0, eco, age: E.START, wk: 0, end: 65 + 3 * l('years'), job: -1, hires: 0, injob: 0, pay: 1, cash: 5 * l('trust'), res: [], uid: 0, refs: ['mum', 'mate', 'land'], cls: l('family'), calm: l('calm'), waive: l('waive'), taste: l('taste'), estate: l('estate'), unl: m.unl ? Object.assign({}, m.unl) : null, first, phase: 'birth', heir: (m.heir || []).slice(),
     board: null, I: null, sent: 0, thrown: 0, nos: 0, lies: 0, earned: 0, best: 0, ps: [], ys: 0, cuts: 0, practice: 0, past: [] };
-  C.START.forEach(k => E.add(r, k)); if (l('school') > 0) E.add(r, 'tie'); if (l('school') > 1) E.add(r, 'degree'); if (l('school') > 2) E.add(r, 'shake'); if (l('spoon')) E.add(r, 'nepo'); if (l('god') > 0) r.refs.unshift('uncle'); if (l('god') > 1) r.refs.unshift('dad');
+  C.START.forEach(k => E.add(r, k)); r.end += E.fx(r, 'years'); r.cash += E.fx(r, 'cash'); r.heir.forEach(k => { const g = (C.THINGS[k] || { fx: {} }).fx.give; if (g) E.add(r, g); }); if (l('school') > 0) E.add(r, 'tie'); if (l('school') > 1) E.add(r, 'degree'); if (l('school') > 2) E.add(r, 'shake'); if (l('spoon')) E.add(r, 'nepo'); if (l('god') > 0) r.refs.unshift('uncle'); if (l('god') > 1) r.refs.unshift('dad');
   if (first) cond = null; if (cond === undefined) { const o = E.condOdds(m); let q = E.next(r); for (const k in o) { cond = k; r.condP = o[k]; q -= o[k]; if (q < 0) break; } }
-  if (cond) { const c = C.COND[cond]; r.cond = cond; r.age += c.age || 0; r.cash += c.cash || 0; (c.add || []).forEach(k => E.add(r, k)); for (let i = 0; i < (c.bags || 0); i++) E.addBag(r); if (c.ref) r.refs.push(c.ref); } return r;
+  if (cond) { const c = C.COND[cond]; r.cond = cond; r.age += c.age || 0; r.cash += c.cash || 0; (c.add || []).forEach(k => E.add(r, k)); for (let i = 0; i < (c.bags || 0); i++) E.addBag(r); if (c.ref) r.refs.push(c.ref); } if (E.fx(r, 'clean')) r.res = r.res.filter(c => !C.LINE[c.id].bag); return r;
 };
+// What your parents bought works for you, for one life.
+E.fx = (r, k) => (r.heir || []).reduce((a, x) => a + (C.THINGS[x] && C.THINGS[x].fx[k] || 0), 0);
 E.add = (r, id) => { const c = { u: ++r.uid, id, at: r.hires || 0 }; r.res.push(c); return c; };
 E.addBag = r => { const h = r.res.map(c => c.id), p = C.BAGS.filter(k => !h.includes(k)); return p.length ? E.add(r, pick(r, p)) : null; };
 E.card = (r, u) => r.res.find(c => c.u === u);
 // ---------- How well you fit a job: how many of the three things it wants do you have? ----------
 E.tags = r => { const t = {}; for (const k in C.TAG) t[k] = 0; for (const c of r.res) { C.LINE[c.id].tags.forEach(k => { t[k]++; }); if (c.t) t[c.t]++; } return t; };
-E.wantN = (r, lv) => (lv < 12 ? C.WANTS[lv] : 5) + (C.ECO[r.eco].want || 0);
+E.wantN = (r, lv) => Math.max(1, (lv < 12 ? C.WANTS[lv] : 5) + (C.ECO[r.eco].want || 0) - E.fx(r, 'want'));
 E.fit = (r, o) => { const t = E.tags(r), n = o.easy ? 1 : E.wantN(r, o.lv), met = o.wants.map(k => t[k] >= n), k = met.filter(Boolean).length + (E.sum(r, 'meet') ? 1 : 0); return { n, met, have: t, f: Math.min(3, k) }; };
 
 // ---------- This year's openings ----------
@@ -36,9 +38,17 @@ E.payOf = lv => lv < 0 ? 1 : lv < 12 ? C.PAY[lv] : C.PAY[11] + 20 * (lv - 11);
 E.newBoard = r => { const cos = Object.keys(C.CO).filter(k => k !== 'start' || E.open(r, 'bull')), n = 3 - (C.ECO[r.eco].n1 || 0), up = Array(n).fill(1); if (r.job >= 0 && E.next(r) < C.JUMP) up[n - 1] = E.next(r) < .65 ? 2 : 3; /* now and then the paper aims higher than you would */ r.board = up.map(u => { const co = cos.splice(Math.floor(E.next(r) * cos.length), 1)[0]; const T = Object.keys(C.TAG), wants = []; while (wants.length < 3) wants.push(T.splice(Math.floor(E.next(r) * T.length), 1)[0]); return { lv: Math.max(0, r.job + u), co, name: pick(r, C.CO[co].n), wants }; }); if (r.job < 0) r.board.forEach((o, i) => { o.lv = i === 2 ? 1 : 0; }); if (r.job < 11) r.board.forEach(o => { o.lv = Math.min(11, o.lv); }); if (r.first && !r.sent) r.board[0] = { lv: 0, co: 'plain', name: 'Dobbs & Son', wants: ['grit', 'people', 'numbers'] }; };
 E.salary = r => Math.round(100 * Math.max(.5, E.payOf(r.job) * r.pay)) / 100 + E.sum(r, 'year');
 // What a job pays before you say anything. A new employer half believes what you earn now.
-E.offer = (r, o, fit = E.fit(r, o).f) => { const b = E.payOf(o.lv) * C.CO[o.co].pay * C.FIT[fit].pay, cur = r.job < 0 ? 0 : E.payOf(r.job) * r.pay; return b * Math.pow(Math.max(1, cur / b), .35); };
+E.offer = (r, o, fit = E.fit(r, o).f) => { const b = E.payOf(o.lv) * C.CO[o.co].pay * C.FIT[fit].pay, cur = r.job < 0 ? 0 : E.payOf(r.job) * r.pay; return b * Math.pow(Math.max(1, cur / b), .35) * (1 + E.fx(r, 'offer')); };
 const earn = (r, y) => { const $ = E.salary(r) * y; r.cash += $; r.earned += $; r.age += y; r.injob += y; return $; };
-E.go = r => { r.wk = 0; r.filled = 0; r.I = null; if (r.age >= r.end) { r.phase = 'retire'; return; } if (r.hires < r.waive && r.job < 11) { r.phase = 'waived'; return; } E.newBoard(r); E.stock(r); r.phase = 'board'; };
+E.go = r => { r.wk = 0; r.filled = 0; r.I = null; if (r.age >= r.end) { if (!E.splurge(r, 'end')) r.phase = 'retire'; return; } if (r.age >= E.halfLife(r) && E.splurge(r, 'mid')) return; if (r.hires < r.waive && r.job < 11) { r.phase = 'waived'; return; } E.newBoard(r); E.stock(r); r.phase = 'board'; };
+// ---------- Two moments to spend it: halfway, and at the end ----------
+E.halfLife = r => (E.START + r.end) / 2;
+E.splurge = (r, kind) => { r.spent = r.spent || {}; if (r.spent[kind] || !r.hires || r.cash < 1) return false; r.spent[kind] = 1; if (kind === 'end') r.spent.mid = 1; r.S = { kind, thing: null, part: .5 }; r.phase = 'splurge'; return true; };
+E.canWant = (r, k) => !!(r.S && C.THINGS[k] && r.cash >= C.THINGS[k].$ && !(r.bought || []).includes(k));
+E.want = (r, k) => { if (!r.S) return false; if (r.S.thing === k) { r.S.thing = null; return true; } if (!E.canWant(r, k)) return false; r.S.thing = k; return true; };
+E.toKids = r => (r.cash - (r.S.thing ? C.THINGS[r.S.thing].$ : 0)) * r.S.part; // what goes into the fund now
+E.kids = $ => Math.floor(E.saved($)); // what the fund is worth to the family
+E.spend = r => { const S = r.S; if (r.phase !== 'splurge' || !S) return null; const put = E.toKids(r), was = E.kids(r.fund || 0); if (S.thing) { r.cash -= C.THINGS[S.thing].$; (r.bought = r.bought || []).push(S.thing); } r.cash = Math.max(0, r.cash - put); r.fund = (r.fund || 0) + put * C.KIDS[S.kind]; r.S = null; if (S.kind === 'end') r.phase = 'retire'; else E.go(r); return { thing: S.thing, put, w: E.kids(r.fund) - was, kind: S.kind }; };
 E.nextYear = r => { const $ = earn(r, 1); E.go(r); if (r.phase === 'board' && r.sent > 1) E.maybe(r, 'year'); return $; };
 
 // ---------- The bar: five shares that add up to 100 ----------
@@ -57,9 +67,9 @@ const land = (o, q) => { for (const k of E.ORDER) { q -= o[k]; if (q < 0) return
 // ---------- The letter: a few lines from your résumé, and they react to each one. It sets where you start ----------
 E.lineOdds = (r, co, fit, u) => { const L = C.LINE[E.card(r, u).id], w = Object.assign({ shrug: 0 }, C.LETTER), o = bend(r, w, { r, co, letter: 1, I: null }, fit); if (L.bag) { o.o = o.y + o.g; o.y = o.g = 0; } return o; };
 E.write = (r, i) => {
-  const o = r.board[i]; if (!o || o.done) return false; const pool = r.res.map(c => c.u), lines = [], fit = E.fit(r, o).f, base = Math.round(C.CLASS[r.cls].fa / Math.sqrt(C.ECO[r.eco].t)) + E.sum(r, 'start') + (E.cond(r).start || 0) + (C.CO[o.co].start || 0) + r.practice; let p = base;
+  const o = r.board[i]; if (!o || o.done) return false; const pool = r.res.map(c => c.u), lines = [], fit = E.fit(r, o).f, base = Math.round(C.CLASS[r.cls].fa / Math.sqrt(C.ECO[r.eco].t)) + E.sum(r, 'start') + E.fx(r, 'start') + (E.cond(r).start || 0) + (C.CO[o.co].start || 0) + r.practice; let p = base;
   for (let k = 0; k < E.LINES(o.lv) && pool.length; k++) { const u = pool.splice(Math.floor(E.next(r) * pool.length), 1)[0], w = E.lineOdds(r, o.co, fit, u), at = E.next(r) * 100, res = land(w, at), d = res === 'y' ? w.gain * 2 : res === 'g' ? w.gain : res === 'o' ? -w.lose : 0; p = Math.max(0, p + d); lines.push({ u, res, d }); }
-  r.sent++; r.I = { i, lv: o.lv, co: o.co, name: o.name, fit, base, lines, start: p, p, vibe: Math.min(4, E.sum(r, 'vibe0') + (E.cond(r).vibe || 0) + (C.CO[o.co].vibe || 0)), q: 0, bs: 0, used: 0, seen: [], lied: 0, log: [], last: null }; r.phase = 'letter'; return r.I;
+  r.sent++; r.I = { i, lv: o.lv, co: o.co, name: o.name, fit, base, lines, start: p, p, vibe: Math.min(4, E.sum(r, 'vibe0') + E.fx(r, 'vibe') + (E.cond(r).vibe || 0) + (C.CO[o.co].vibe || 0)), q: 0, bs: 0, used: 0, seen: [], lied: 0, log: [], last: null }; r.phase = 'letter'; return r.I;
 };
 E.sitDown = r => { if (r.owe && r.owe.at === 'start' && r.phase === 'letter') { r.phase = 'promise'; return; } r.phase = 'interview'; ask(r); };
 
@@ -110,7 +120,7 @@ E.proceed = r => { const l = r.last; if (l.o !== 'yes') { r.I = null; r.phase = 
 // ---------- What you take away from a job: choose one ----------
 const rw = j => j < 2 ? [70, 28, 2, 0] : j < 5 ? [42, 46, 11, 1] : j < 8 ? [18, 50, 28, 4] : [8, 38, 42, 12];
 E.rar = (r, w) => { let q = E.next(r) * 100; for (let i = 0; i < 4; i++) { q -= w[i]; if (q < 0) return i; } return 0; };
-E.rollLine = (r, not = [], up = 0) => { for (let g = 0; g < 80; g++) { const q = Math.min(3, Math.max(up, E.rar(r, rw(r.job)))), p = Object.keys(C.LINE).filter(k => C.LINE[k].r === q && !not.includes(k) && !r.res.some(c => c.id === k)); if (p.length) return pick(r, p); if (g > 50) up = 0; } const p = Object.keys(C.LINE).filter(k => C.LINE[k].r != null && !not.includes(k)); return pick(r, p); };
+E.rollLine = (r, not = [], up = 0) => { for (let g = 0; g < 80; g++) { const q = Math.min(3, Math.max(up, E.fx(r, 'rare'), E.rar(r, rw(r.job)))), p = Object.keys(C.LINE).filter(k => C.LINE[k].r === q && !not.includes(k) && !r.res.some(c => c.id === k)); if (p.length) return pick(r, p); if (g > 50) up = 0; } const p = Object.keys(C.LINE).filter(k => C.LINE[k].r != null && !not.includes(k)); return pick(r, p); };
 E.choices = (r, up = 0) => { const o = []; for (let i = 0; i < 3 + r.taste; i++) o.push(E.rollLine(r, o, i === 0 ? up : 0)); return o; }; // a job that was out of your league always has one rare thing to teach
 E.stay = r => Math.max(1, E.STAY + E.sum(r, 'stay'));
 // First you do the job, for years. Then you see what you picked up.
@@ -132,10 +142,10 @@ E.buy = (r, kind, v) => { const s = r.shop, pay = $ => r.cash >= $ && (r.cash -=
 // ---------- The end ----------
 // Every $250K earned leaves 1 wealth, up to a point: after that, most of it goes to yachts and lawyers.
 E.saved = $ => { const x = $ / 25; return x <= 60 ? x : 60 * Math.sqrt(x / 60); };
-E.wealth = r => { const n = r.job + 1, v = Math.min(n, r.waived || 0); let w = 3 + (n * (n + 3) - v * (v + 3)) / 2 + Math.floor(E.saved(r.earned)); if (r.won) w += 60 + Math.max(0, Math.floor((r.end - r.wonAt) / 2)); if (r.job > 11) w += (r.job - 11) * 14; return Math.max(1, Math.round(w * C.ECO[r.eco].w * (1 + .15 * r.estate))); };
+E.wealth = r => { const n = r.job + 1, v = Math.min(n, r.waived || 0); let w = 3 + (n * (n + 3) - v * (v + 3)) / 2 + Math.floor(E.saved(r.earned)) + E.kids(r.fund || 0); if (r.won) w += 60 + Math.max(0, Math.floor((r.end - r.wonAt) / 2)); if (r.job > 11) w += (r.job - 11) * 14; return Math.max(1, Math.round(w * C.ECO[r.eco].w * (1 + .15 * r.estate))); };
 E.luck = r => { let d = [1]; for (const p of r.ps) { const n = Array(d.length + 1).fill(0); d.forEach((q, i) => { n[i] += q * (1 - p); n[i + 1] += q * p; }); d = n; } let a = 0; for (let i = 0; i < r.ys; i++) a += d[i]; return a + (d[r.ys] || 0) / 2; };
 E.inhCost = (m, k) => { const l = E.lv(m, k); return l >= C.INH[k].max ? null : C.INH[k].c[l]; }; E.inherit = (m, k) => { const c = E.inhCost(m, k); if (c == null || m.wealth < c) return false; m.wealth -= c; m.inh[k] = E.lv(m, k) + 1; return true; };
 E.accrue = (m, now) => { const r = C.FUND[E.lv(m, 'fund')], dt = Math.min(86400e3, Math.max(0, now - (m.t || now))); m.t = now; const g = r * dt / 3600e3; m.wealth += g; return g; };
-E.newMeta = () => ({ v: 6, wealth: 0, inh: {}, runs: 0, best: -1, wins: 0, eco: 0, ecoMax: 0, ach: {}, t: 0, set: { snd: 1, spd: 1 }, births: {}, story: {}, tips: {}, unl: null });
+E.newMeta = () => ({ v: 6, wealth: 0, inh: {}, runs: 0, best: -1, wins: 0, eco: 0, ecoMax: 0, ach: {}, t: 0, set: { snd: 1, spd: 1 }, births: {}, story: {}, tips: {}, unl: null, heir: [] });
 root.E = E; if (typeof module !== 'undefined') module.exports = E;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -16,14 +16,15 @@ E.talks = (r, kind, boss) => {
 };
 E.raise = r => { if (!E.canRaise(r)) return false; r.askedAt = r.hires; E.talks(r, 'boss'); r.phase = 'raise'; return true; };
 // How likely they are to walk out if you ask now. calm = what is on the desk to keep them seated
-E.doom = (r, calm = 0, tr = r.T.tr) => { const n = tr + (r.T.kind === 'boss' ? 1 : 0); return n ? Math.max(1, Math.min(97, Math.round(C.DOOM[Math.min(n, C.DOOM.length - 1)] + (C.BOSS[r.T.boss].doom || 0) - calm))) : 0; };
+E.doom = (r, calm = 0, tr = r.T.tr) => { const n = tr + (r.T.kind === 'boss' ? 1 : 0); return n ? Math.max(1, Math.min(97, Math.round(C.DOOM[Math.min(n, C.DOOM.length - 1)] + (C.BOSS[r.T.boss].doom || 0) - E.fx(r, 'doom') - calm))) : 0; };
+E.am = r => (C.BOSS[r.T.boss].am || 1) * (1 + E.fx(r, 'desk')); // how big a + is here
 E.land = r => { const cells = shuffle(r, ALL), grid = Array(9).fill(null); for (let i = 0; i < (C.BOSS[r.T.boss].block || 0); i++) grid[cells.pop()] = 'x'; shuffle(r, r.res).slice(0, cells.length).forEach((c, i) => { grid[cells[i]] = { u: c.u, id: c.id, n: c.n || 0, t: c.t }; }); return grid; };
 
 // Always in the same four rounds, so where a line lands matters and when it goes off does not:
 // 1 baggage is carried off, coins are flipped; 2 something is added; 3 something is multiplied; 4 everything pays out.
 // ev = what you can watch happen: { i who, kind, hits: [{ j to whom, add, x, was, val, gone, from }] }
 E.resolve = (r, grid0) => {
-  const T = r.T, B = C.BOSS[T.boss], am = B.am || 1, grid = grid0.slice(), val = {}, ev = [], on = i => grid[i] && grid[i] !== 'x', F = i => E.face2(grid[i].id), isBag = i => !!C.LINE[grid[i].id].bag, tg = i => tags(grid[i]), live = () => ALL.filter(on), near = i => E.around(i).filter(on), dead = i => !!B.no && tg(i).length === 1 && tg(i)[0] === B.no; let calm = 0, fired = null;
+  const T = r.T, B = C.BOSS[T.boss], am = E.am(r), grid = grid0.slice(), val = {}, ev = [], on = i => grid[i] && grid[i] !== 'x', F = i => E.face2(grid[i].id), isBag = i => !!C.LINE[grid[i].id].bag, tg = i => tags(grid[i]), live = () => ALL.filter(on), near = i => E.around(i).filter(on), dead = i => !!B.no && tg(i).length === 1 && tg(i)[0] === B.no; let calm = 0, fired = null;
   for (const i of live()) { const c = F(i); val[i] = dead(i) ? 0 : (c.v + (c.grow || c.fire ? grid[i].n : 0)) * am; if (!dead(i)) calm += c.calm || 0; } const start = Object.assign({}, val);
   const push = (i, kind, hits, o) => { if (hits.length) ev.push(Object.assign({ i, kind, hits }, o)); }, plus = (j, a) => { const was = val[j]; val[j] = Math.max(0, was + a); return { j, add: a, was, val: val[j] }; }, times = (j, x) => { const was = val[j]; val[j] *= x; return { j, x, was, val: val[j] }; }, drop = j => { grid[j] = null; delete val[j]; return { j, gone: 1 }; };
   for (const i of live()) { if (!on(i) || dead(i)) continue; const c = F(i);

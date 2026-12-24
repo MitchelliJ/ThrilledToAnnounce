@@ -144,6 +144,28 @@ C.VCOMMENT = [['Alex Pruitt', 'I am crying at the airport. Agree?'], ['Robin Ach
 C.MEH = ['Reach limited: insufficient humility', 'The algorithm prefers Tuesdays', 'Your post was shown to your mother', 'Try crying next time', 'Too many verbs', 'You did not say “journey”', 'Boost this post for $400?', 'A bot liked this, then thought about it', 'Posted eleven minutes too early', 'The algorithm was at lunch', 'Not enough line breaks'];
 C.WOW = ['You are viral. Nobody knows why.', 'The algorithm has chosen you.', 'A man in Ohio has your face as his banner.', 'You are a thought leader now. Think.', 'It was the second comma.'];
 
+// ---------- Half-life crisis, and again at retirement: buy one big thing, and put money away for the kids ----------
+// $ = price (1 is $10K), fx = what it does for your child, for one life. d says so in words
+C.THINGS = {
+  bike:   { n: 'Racing bike, and the outfit', $: 1.5, d: 'Every interview starts 4% higher.', fx: { start: 4 } },
+  guitar: { n: 'Electric guitar', $: 6, d: 'Starts every interview with 1 vibe.', fx: { vibe: 1 } },
+  camper: { n: 'Camper van', $: 18, d: 'Retires 2 years later.', fx: { years: 2 } },
+  club:   { n: 'Club membership', $: 40, d: 'Starts life with Plays golf.', fx: { give: 'golf' } },
+  car:    { n: 'Red sports car', $: 90, d: 'Every employer offers 25% more.', fx: { offer: .25 } },
+  horse:  { n: 'Half a racehorse', $: 250, d: 'They are 8% less likely to walk out of salary talks.', fx: { doom: 8 } },
+  vine:   { n: 'Vineyard', $: 800, d: 'Starts life with $1M, and no baggage.', fx: { cash: 100, clean: 1 } },
+  yacht:  { n: 'Yacht', $: 3000, d: 'Starts life with Knows someone.', fx: { give: 'nepo' } },
+  island: { n: 'Private island', $: 1e4, d: 'Every job asks for two less of everything.', fx: { want: 2 } },
+  rocket: { n: 'Seat on a rocket', $: 4e4, d: 'Never picks up anything common, and every employer offers 50% more.', fx: { rare: 1, offer: .5 } },
+  tower:  { n: 'A tower with your name on it', $: 12e4, d: 'Every interview starts 15% higher, and every employer offers twice as much.', fx: { start: 15, offer: 1 } },
+  nfl:    { n: 'An NFL team', $: 4e5, d: 'Everything on the desk is worth four times as much in salary talks.', fx: { desk: 3 } },
+};
+C.KIDS = { mid: 8, end: 1 }; // what money in the kids’ fund grows to before they get it
+C.SPLURGE = {
+  mid: { t: 'Half-life crisis', l: ['You are exactly halfway between your first day and your last. You notice this at a traffic light.', 'You have {cash}. Everyone your age is buying something.'] },
+  end: { t: 'You retire', l: ['There is a watch. You will finally have time to look at it.', 'You have {cash} left, and nobody to impress. That has never stopped anyone.'] },
+};
+
 // What happens in a year at work. One line each
 C.YEARS = [
   'You learn where the good stapler is.', 'You attend a meeting about meetings.', 'Someone says “let us circle back.” Nobody does.', 'You are given a plant. It is a test.', 'The coffee machine is replaced by an app.', 'You reply all. Once.',
