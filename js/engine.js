@@ -57,8 +57,10 @@ const bend = (r, w, c, fit) => {
   const I = c.I, F = C.FIT[fit]; w.y *= F.y; w.n *= F.n_; w.r *= F.r; w.o *= Math.sqrt(F.r);
   if (I && I.kind && !c.letter && !E.sum(r, 'calm') && C.QKIND[I.kind].f) C.QKIND[I.kind].f(w, c); if (I && !c.letter) { const t = E.tough(r, I); w.o *= t; w.r *= t; w.y *= 1 + .16 * I.vibe; w.o *= 1 - .09 * I.vibe; w.r *= 1 - .12 * I.vibe; }
   const co = C.CO[c.co]; if (co.f) co.f(w, c); if (E.cond(r).f) E.cond(r).f(w, c); r.res.forEach(x => { const L = C.LINE[x.id]; if (L.f) { c.card = x; L.f(w, c); } });
-  if (c.bag) { if (c.s === 'b') w.gain += 4; else { w.n += w.g + w.y; w.g = w.y = 0; } } if (I && I.vibe >= 5 && !c.letter) { w.r = 0; w.gain *= E.sum(r, 'zen') ? 2 : 1.5; }
-  if (I && !c.letter && I.p >= 100) w.gain /= 2; /* past certain, everything counts for half */ if (c.safe) { w.n += w.r + w.o; w.r = w.o = 0; } const t = w.y + w.g + w.n + w.o + w.r; for (const k of E.ORDER) w[k] = 100 * Math.max(0, w[k]) / t; return w;
+  if (c.bag) { if (c.s === 'b') w.gain += 4; else { w.n += w.g + w.y; w.g = w.y = 0; } }
+  // What the interview so far does to this answer: first what is added, then what multiplies. The order on your résumé does not matter.
+  if (I && !c.letter) { w.gain += E.sum(r, 'awk') * (I.awk || 0); w.gain *= 1 + E.sum(r, 'row') * (I.run || 0); if (I.sore && E.sum(r, 'sore')) w.gain *= 2; } if (I && I.vibe >= 5 && !c.letter) { w.r = 0; w.gain *= E.sum(r, 'zen') ? 2 : 1.5; }
+  if (I && !c.letter && I.p >= 100 && !E.sum(r, 'full')) w.gain /= 2; /* past certain, everything counts for half, unless someone negotiates for you */ if (c.safe) { w.n += w.r + w.o; w.r = w.o = 0; } const t = w.y + w.g + w.n + w.o + w.r; for (const k of E.ORDER) w[k] = 100 * Math.max(0, w[k]) / t; return w;
 };
 E.ORDER = ['y', 'g', 'n', 'o', 'r'];
 E.tough = (r, I) => 1 + C.TOUGH * (1 + .05 * I.lv) * I.q * C.ECO[r.eco].t * Math.max(.2, (1 - (C.CO[I.co].slow || 0)) * Math.pow(1 - .33, E.sum(r, 'slow') ? 1 : 0) * (1 - .12 * r.calm));
@@ -69,7 +71,7 @@ E.lineOdds = (r, co, fit, u) => { const L = C.LINE[E.card(r, u).id], w = Object.
 E.write = (r, i) => {
   const o = r.board[i]; if (!o || o.done) return false; const pool = r.res.map(c => c.u), lines = [], fit = E.fit(r, o).f, base = Math.round(C.CLASS[r.cls].fa / Math.sqrt(C.ECO[r.eco].t)) + E.sum(r, 'start') + E.fx(r, 'start') + (E.cond(r).start || 0) + (C.CO[o.co].start || 0) + r.practice; let p = base;
   for (let k = 0; k < E.LINES(o.lv) && pool.length; k++) { const u = pool.splice(Math.floor(E.next(r) * pool.length), 1)[0], w = E.lineOdds(r, o.co, fit, u), at = E.next(r) * 100, res = land(w, at), d = res === 'y' ? w.gain * 2 : res === 'g' ? w.gain : res === 'o' ? -w.lose : 0; p = Math.max(0, p + d); lines.push({ u, res, d }); }
-  r.sent++; r.I = { i, lv: o.lv, co: o.co, name: o.name, fit, base, lines, start: p, p, vibe: Math.min(4, E.sum(r, 'vibe0') + E.fx(r, 'vibe') + (E.cond(r).vibe || 0) + (C.CO[o.co].vibe || 0)), q: 0, bs: 0, used: 0, seen: [], lied: 0, log: [], last: null }; r.phase = 'letter'; return r.I;
+  r.sent++; r.I = { i, lv: o.lv, co: o.co, name: o.name, fit, base, lines, start: p, p, vibe: Math.min(4, E.sum(r, 'vibe0') + E.fx(r, 'vibe') + (E.cond(r).vibe || 0) + (C.CO[o.co].vibe || 0)), q: 0, bs: 0, run: 0, awk: 0, sore: 0, used: 0, seen: [], lied: 0, log: [], last: null }; r.phase = 'letter'; return r.I;
 };
 E.sitDown = r => { if (r.owe && r.owe.at === 'start' && r.phase === 'letter') { r.phase = 'promise'; return; } r.phase = 'interview'; ask(r); };
 
@@ -102,7 +104,7 @@ E.odds = (r, I, c) => bend(r, Object.assign({ shrug: 0 }, C.STYLE[c.s]), { r, co
 E.answer = (r, i) => {
   const I = r.I; if (r.phase !== 'interview' || !I.cards || !I.cards[i]) return null; const c = I.cards[i], o = E.odds(r, I, c), at = E.next(r) * 100, p0 = I.p, v0 = I.vibe; let res = land(o, at), saved = 0; I.q++; if (res === 'r' && E.sum(r, 'save') && !I.used) { I.used = 1; saved = 1; res = 'o'; }
   if (res === 'y') { I.p += o.gain * 2; I.vibe += 2; } else if (res === 'g') { I.p += o.gain; I.vibe += 1; } else if (res === 'n') I.p += o.shrug; else if (res === 'o') { I.p = Math.max(0, I.p - o.lose); if (!E.sum(r, 'keep')) I.vibe = v0 >= 5 ? 2 : v0 - 2; }
-  const ok = res === 'y' || res === 'g'; if (ok && c.s === 'h' && E.sum(r, 'hvibe')) I.vibe++; I.vibe = clamp(I.vibe, 0, 5); if (c.s === 'b') { r.lies++; I.lied++; if (ok) I.bs++; }
+  const ok = res === 'y' || res === 'g'; I.run = ok ? (I.run || 0) + 1 : 0; I.sore = res === 'o' ? 1 : 0; if (res === 'o') I.awk = (I.awk || 0) + 1; /* in a row, still smarting, and how often it went wrong */ if (ok && c.s === 'h' && E.sum(r, 'hvibe')) I.vibe++; I.vibe = clamp(I.vibe, 0, 5); if (c.s === 'b') { r.lies++; I.lied++; if (ok) I.bs++; }
   I.last = { res, s: c.s, id: E.card(r, c.u).id, from: p0, to: I.p, at, v0, saved }; I.log.push(res); r.best = Math.max(r.best, I.p); if (res === 'r') { r.thrown++; close(r, 'thrown'); } else if (I.q >= E.MAXQ) I.cards = null; /* time is up: all that is left is to leave */ else { ask(r); if (r.sent > 2 && !I.mid && I.q > 0 && E.maybe(r, 'mid')) I.mid = 1; } return I.last;
 };
 // Every job you have had, for the résumé. h = which hire it was, so lines can be listed under the job they came from.
@@ -114,7 +116,9 @@ E.leave = r => { const I = r.I; if (r.phase !== 'interview' || !I.q) return fals
 const decideNext = r => E.open(r, 'refs') && r.I.p < 100 && r.I.p > 0 ? 'refs' : 'verdict';
 E.refP = (r, k) => Math.min(99, C.REF[k].p );
 E.call = (r, k) => { if (r.phase !== 'refs') return null; let ok = null; if (k) { const f = C.REF[k]; ok = hit(r, E.refP(r, k)); r.I.p = Math.max(1, r.I.p * (1 + (ok ? f.up : -f.down) / 100)); } r.phase = 'verdict'; return ok; };
-E.verdict = r => { if (r.phase !== 'verdict') return null; const p = clamp(r.I.p, 0, 100), roll = E.next(r) * 100, ok = roll < p; r.ps.push(p / 100); close(r, ok ? 'yes' : 'no'); r.last.roll = roll; if (ok) { r.ys++; r.practice = 0; r.last.mult = clamp(1 + (r.last.p / 100 - 1) * (E.sum(r, 'over') ? 2 : 1), 1, 4); } else { r.nos++; r.practice = Math.min(10, r.practice + 2); } return r.last; };
+// What they offer when you leave above 100%: that many times the salary, up to a point.
+E.cap = r => E.sum(r, 'full') ? 8 : 4; E.mult = (r, p) => clamp(1 + (p / 100 - 1) * (E.sum(r, 'over') ? 2 : 1), 1, E.cap(r));
+E.verdict = r => { if (r.phase !== 'verdict') return null; const p = clamp(r.I.p, 0, 100), roll = E.next(r) * 100, ok = roll < p; r.ps.push(p / 100); close(r, ok ? 'yes' : 'no'); r.last.roll = roll; if (ok) { r.ys++; r.practice = 0; r.last.mult = E.mult(r, r.last.p); } else { r.nos++; r.practice = Math.min(10, r.practice + 2); } return r.last; };
 E.proceed = r => { const l = r.last; if (l.o !== 'yes') { r.I = null; r.phase = 'board'; E.maybe(r, 'fail'); return; } r.pay = E.offer(r, l, l.fit) / E.payOf(l.lv) * l.mult; r.job = l.lv; r.hires++; r.injob = 0; r.gone = C.CO[l.co].coin && hit(r, 30) ? 1 : 0; const D = r.res.findIndex(c => c.id === 'dad'); if (D >= 0) r.res.splice(D, 1); r.offer = E.choices(r, C.FIT[l.fit].up); log(r, l.name); r.post = E.like(r); r.phase = 'learn'; };
 
 // ---------- What you take away from a job: choose one ----------
@@ -133,10 +137,12 @@ E.like = r => { const viral = E.next(r) < C.VIRAL, x = E.next(r); return { viral
 E.posted = (r, yes) => { const p = r.post, l = (r.past || [])[(r.past || []).length - 1]; if (!p) return null; if (yes && p.viral && l) l.likes = p.n; r.post = null; return p; };
 
 // ---------- Spending money ----------
-E.stock = r => { const P = []; for (let i = 0; i < 3; i++) P.push(E.rollLine(r, P)); const R = Object.keys(C.REF).filter(k => C.REF[k].$ && !r.refs.includes(k)); r.shop = { lines: P, ref: R.length && E.open(r, 'refs') ? pick(r, R) : null, got: null }; };
+E.stock = r => { const P = []; for (let i = 0; i < 3; i++) P.push(E.rollLine(r, P)); const R = Object.keys(C.REF).filter(k => C.REF[k].$ && !r.refs.includes(k)); r.shop = { lines: P, ref: R.length && E.open(r, 'refs') ? pick(r, R) : null, got: null, rolls: 0 }; };
+E.rollCost = r => 3 * ((r.shop.rolls || 0) + 1); // looking around costs more every time, until next year
 E.lineCost = k => [6, 11, 19, 32][C.LINE[k].r || 0]; E.cutCost = r => 2 + 2 * r.cuts;
 E.buy = (r, kind, v) => { const s = r.shop, pay = $ => r.cash >= $ && (r.cash -= $, true); if (!s) return false;
   if (kind === 'line') { if (s.got || !s.lines.includes(v) || !pay(E.lineCost(v))) return false; s.got = v; E.add(r, v); return true; }
+  if (kind === 'roll') { if (s.got || !pay(E.rollCost(r))) return false; const P = []; for (let i = 0; i < 3; i++) P.push(E.rollLine(r, s.lines.concat(P))); s.lines = P; s.rolls = (s.rolls || 0) + 1; return true; }
   if (kind === 'ref') { if (!s.ref || !pay(C.REF[s.ref].$)) return false; r.refs.push(s.ref); s.ref = null; return true; } if (kind === 'cut') { const i = r.res.findIndex(c => c.u === +v); if (i < 0 || r.res.length <= 4 || !pay(E.cutCost(r))) return false; r.res.splice(i, 1); r.cuts++; return true; } };
 
 // ---------- The end ----------

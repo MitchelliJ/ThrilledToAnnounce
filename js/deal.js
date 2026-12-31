@@ -18,7 +18,9 @@ E.raise = r => { if (!E.canRaise(r)) return false; r.askedAt = r.hires; E.talks(
 // How likely they are to walk out if you ask now. calm = what is on the desk to keep them seated
 E.doom = (r, calm = 0, tr = r.T.tr) => { const n = tr + (r.T.kind === 'boss' ? 1 : 0); return n ? Math.max(1, Math.min(97, Math.round(C.DOOM[Math.min(n, C.DOOM.length - 1)] + (C.BOSS[r.T.boss].doom || 0) - E.fx(r, 'doom') - calm))) : 0; };
 E.am = r => (C.BOSS[r.T.boss].am || 1) * (1 + E.fx(r, 'desk')); // how big a + is here
-E.land = r => { const cells = shuffle(r, ALL), grid = Array(9).fill(null); for (let i = 0; i < (C.BOSS[r.T.boss].block || 0); i++) grid[cells.pop()] = 'x'; shuffle(r, r.res).slice(0, cells.length).forEach((c, i) => { grid[cells[i]] = { u: c.u, id: c.id, n: c.n || 0, t: c.t }; }); return grid; };
+// You may lead with one line: it lands in the middle, where it touches all the others. The rest still lands where it lands.
+E.pin = (r, u) => { const T = r.T; if (!T || T.over || !r.res.some(c => c.u === u)) return false; T.pin = T.pin === u ? null : u; return true; };
+E.land = r => { const pin = r.T.pin != null && r.res.find(c => c.u === r.T.pin), cells = shuffle(r, pin ? ALL.filter(i => i !== 4) : ALL), grid = Array(9).fill(null), put = (c, i) => { grid[i] = { u: c.u, id: c.id, n: c.n || 0, t: c.t }; }; for (let i = 0; i < (C.BOSS[r.T.boss].block || 0); i++) grid[cells.pop()] = 'x'; if (pin) put(pin, 4); shuffle(r, pin ? r.res.filter(c => c !== pin) : r.res).slice(0, cells.length).forEach((c, i) => put(c, cells[i])); return grid; };
 
 // Always in the same four rounds, so where a line lands matters and when it goes off does not:
 // 1 baggage is carried off, coins are flipped; 2 something is added; 3 something is multiplied; 4 everything pays out.
